@@ -10,7 +10,6 @@ Published to `oci://ghcr.io/sharkops-io/charts`.
 | Chart | What it is |
 |---|---|
 | [sharkops-universal](https://github.com/sharkops-io/sharkops-universal) | Run any container image: Deployment, Service, Ingress, PVCs, probes, env from ConfigMaps and Secrets |
-| [cnpg-cluster](https://github.com/sharkops-io/cnpg-cluster) | A CloudNativePG Postgres cluster with Barman Cloud WAL archiving to S3-compatible storage |
 | [oidc-proxy-ingress](https://github.com/sharkops-io/oidc-proxy-ingress) | Put an in-cluster service behind oauth2-proxy and an Ingress, against any OIDC issuer |
 | [sharkops-netpol](https://github.com/sharkops-io/sharkops-netpol) | Default-deny ingress NetworkPolicy plus a Cilium ingress policy for a namespace |
 
