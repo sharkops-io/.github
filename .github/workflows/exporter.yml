@@ -21,10 +21,27 @@
 #       permissions:
 #         contents: read
 #         packages: write
+#     sign:
+#       needs: [ci]
+#       if: github.event_name != 'pull_request'
+#       uses: sharkops-io/.github/.github/workflows/sign.yml@main
+#       permissions:
+#         contents: read
+#         packages: write
+#         id-token: write
+#       with:
+#         image: ${{ needs.ci.outputs.image }}
+#         digest: ${{ needs.ci.outputs.digest }}
 name: exporter
 
 on:
-  workflow_call: {}
+  workflow_call:
+    # Passed through from image.yml for the caller's sign job (sign.yml).
+    outputs:
+      image:
+        value: ${{ jobs.image.outputs.image }}
+      digest:
+        value: ${{ jobs.image.outputs.digest }}
 
 permissions:
   contents: read

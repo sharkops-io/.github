@@ -1,0 +1,81 @@
+# Reusable: sign a published image with cosign, keyless (Sigstore), so a
+# cluster can refuse an image this org did not build.
+#
+# Keyless: no key to keep. The job's GitHub OIDC token gets a short-lived
+# certificate from Fulcio naming THIS workflow, and the signature is logged in
+# the public Rekor transparency log (which names the repo and workflow, fine for
+# public repos). A verifier trusts:
+#   issuer   https://token.actions.githubusercontent.com
+#   subject  https://github.com/sharkops-io/.github/.github/workflows/sign.yml@refs/heads/main
+# That subject is the same for every repo, so one rule covers ghcr.io/sharkops-io/*.
+#
+# A separate workflow, not a step in image.yml: signing needs id-token: write,
+# and a reusable workflow that asks for a permission its caller did not grant
+# fails the caller's whole run. Repos opt in by adding a job, after the build:
+#
+#   sign:
+#     needs: [image]               # or [ci] for exporter.yml callers
+#     if: github.event_name != 'pull_request'
+#     uses: sharkops-io/.github/.github/workflows/sign.yml@main
+#     permissions: { contents: read, packages: write, id-token: write }
+#     with:
+#       image: ${{ needs.image.outputs.image }}
+#       digest: ${{ needs.image.outputs.digest }}
+name: sign
+
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: Repository without tag or digest, e.g. ghcr.io/sharkops-io/adguard-exporter
+        type: string
+        required: true
+      digest:
+        description: The pushed manifest (list) digest, sha256:...
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      IMAGE: ${{ inputs.image }}
+      DIGEST: ${{ inputs.digest }}
+      IDENTITY: https://github.com/sharkops-io/.github/.github/workflows/sign.yml@refs/heads/main
+      ISSUER: https://token.actions.githubusercontent.com
+    steps:
+      # Signs by digest only: a tag can move between build and sign.
+      - name: Check inputs
+        run: |
+          [[ "$IMAGE" =~ ^ghcr\.io/[a-z0-9._/-]+$ ]] || { echo "bad image: $IMAGE"; exit 1; }
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "bad digest: $DIGEST"; exit 1; }
+
+      # Pinned to the commit of v4.1.4 (cosign v3.1.5): it runs with a token
+      # that can publish packages and mint a signing certificate.
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # --recursive also signs each platform's manifest, so a verifier that
+      # resolves the index to its own platform first still finds a signature.
+      - name: Sign
+        run: cosign sign --yes --recursive "$IMAGE@$DIGEST"
+
+      - name: Verify
+        run: |
+          cosign verify "$IMAGE@$DIGEST" \
+            --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer "$ISSUER" >/dev/null
+          echo "verified $IMAGE@$DIGEST as $IDENTITY"
