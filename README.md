@@ -12,6 +12,7 @@ short caller; no build steps are copied into repos.
 | `python.yml` | `python -m unittest discover` in the `tests` input directory, standard library only | (new) |
 | `import-from-gitlab.yml` | One-off crane copy of release tags from registry.gitlab.com, same digests | (migration only) |
 | `promtool.yml` | `promtool check/test` on `examples/rules.yaml` when present | `prometheus/rules.yml` |
+| `sign.yml` | cosign keyless signature of a pushed image by digest (Sigstore, logged in public Rekor), then a verify; a caller job after the build, given `image` and `digest` from `image.yml` or `exporter.yml` | (new) |
 | `exporter.yml` | The whole exporter pipeline: secret-scan, go, promtool, then image. Each exporter's `ci.yml` is one call to it | (new) |
 
 A caller, for an exporter:
@@ -34,7 +35,19 @@ jobs:
     needs: [secret-scan, go, rules]
     uses: sharkops-io/.github/.github/workflows/image.yml@main
     permissions: { contents: read, packages: write }
+  sign:
+    needs: [image]
+    if: github.event_name != 'pull_request'
+    uses: sharkops-io/.github/.github/workflows/sign.yml@main
+    permissions: { contents: read, packages: write, id-token: write }
+    with:
+      image: ${{ needs.image.outputs.image }}
+      digest: ${{ needs.image.outputs.digest }}
 ```
+
+Images are signed keyless: verify with `cosign verify <image>@<digest>
+--certificate-identity https://github.com/sharkops-io/.github/.github/workflows/sign.yml@refs/heads/main
+--certificate-oidc-issuer https://token.actions.githubusercontent.com`.
 
 ## License
 

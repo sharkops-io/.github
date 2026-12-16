@@ -15,6 +15,9 @@
 #     image:
 #       uses: sharkops-io/.github/.github/workflows/image.yml@main
 #       permissions: { contents: read, packages: write }
+#
+# Outputs image and digest feed sign.yml (cosign keyless), a job the caller
+# adds after this one.
 name: image
 
 on:
@@ -34,6 +37,12 @@ on:
         description: Defaults to ghcr.io/<owner>/<repo>
         type: string
         default: ""
+    # For sign.yml: the repository and the pushed digest (empty on a PR).
+    outputs:
+      image:
+        value: ${{ jobs.build.outputs.image }}
+      digest:
+        value: ${{ jobs.build.outputs.digest }}
 
 permissions:
   contents: read
@@ -43,6 +52,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      image: ${{ inputs.image != '' && inputs.image || format('ghcr.io/{0}', github.repository) }}
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -112,7 +124,8 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v7
+      - id: push
+        uses: docker/build-push-action@v7
         with:
           context: ${{ inputs.context }}
           platforms: ${{ inputs.platforms }}
