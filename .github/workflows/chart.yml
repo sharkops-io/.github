@@ -8,6 +8,14 @@
 #               (a tag vX.Y.Z gives chart version X.Y.Z, for a repo that
 #               releases an image and its chart from one tag)
 #
+# `app-version-from-tag: true` also sets the chart's appVersion to the tag,
+# exactly as pushed (vX.Y.Z keeps its v), for a repo whose image.yml pushes
+# :vX.Y.Z from the same tag and whose templates default the image tag to
+# .Chart.AppVersion. Without it appVersion stays whatever Chart.yaml says in
+# git, so a release's chart would still point at the previous image. Off by
+# default: a chart-only repo's appVersion is not its tag (it may name an
+# upstream app's version, or "latest" as the default image tag).
+#
 # `path` is the chart's directory, for a repo whose chart is not at its root.
 #
 # Consumers then need ONE helmfile repository for every chart:
@@ -35,6 +43,10 @@ on:
         description: The chart's directory
         type: string
         default: .
+      app-version-from-tag:
+        description: On a tag, set appVersion to the tag as pushed (vX.Y.Z stays vX.Y.Z)
+        type: boolean
+        default: false
 
 # Least privilege: only the publish job can write packages.
 permissions:
@@ -112,6 +124,8 @@ jobs:
       - name: Package and push
         env:
           VERSION: ${{ github.ref_name }}
+          TAG: ${{ github.ref_name }}
+          APP_VERSION_FROM_TAG: ${{ inputs.app-version-from-tag }}
           OWNER: ${{ github.repository_owner }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
@@ -120,6 +134,13 @@ jobs:
           # Tags are plain X.Y.Z, as on GitLab; the tag IS the chart version.
           # A leading v is dropped (vX.Y.Z -> X.Y.Z): Helm versions have none.
           VERSION="${VERSION#v}"
+          # The image tag keeps its v (image.yml pushes :vX.Y.Z), so appVersion
+          # takes the tag unchanged.
+          args=(--version "$VERSION")
+          if [ "$APP_VERSION_FROM_TAG" = "true" ]; then
+            args+=(--app-version "$TAG")
+          fi
           echo "$GH_TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
-          helm package . --version "$VERSION"
+          helm package . "${args[@]}"
+          helm show chart ./*.tgz | grep -E '^(version|appVersion):'
           helm push ./*.tgz "oci://ghcr.io/${OWNER}/charts"
