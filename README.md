@@ -5,7 +5,7 @@ short caller; no build steps are copied into repos.
 
 | Workflow | Does | Ported from (GitLab) |
 |---|---|---|
-| `secret-scan.yml` | gitleaks over full history, with the hex-credential and YAML name/value rules; optional `runs-on` input (default `ubuntu-latest`) | `security/secret-scan.yml` |
+| `secret-scan.yml` | gitleaks over a pull request's own commits, and over the full history of the checked-out commit on any other event (never other refs), with the hex-credential and YAML name/value rules; optional `runs-on` input (default `ubuntu-latest`) | `security/secret-scan.yml` |
 | `go.yml` | golangci-lint + `go test -race` | `go/ci.yml` |
 | `image.yml` | Buildx build for amd64 and arm64; push to GHCR on main (`:main`, `:sha-*`) and tags (`:vX`, `:latest`) | `docker/build.yml` |
 | `chart.yml` | helm lint/template, examples, helm-unittest; on a `X.Y.Z` (or `vX.Y.Z`) tag pushes to `oci://ghcr.io/sharkops-io/charts`; `path` input for a chart outside the repo root | each chart's `.gitlab-ci.yml` |

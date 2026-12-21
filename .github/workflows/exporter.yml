@@ -1,7 +1,7 @@
 # Reusable: the whole pipeline for a Prometheus exporter repo, so every
 # exporter's own ci.yml is one call to this file and they cannot drift.
 #
-#   secret-scan  gitleaks over full history
+#   secret-scan  gitleaks: the PR's commits; full history on push
 #   go           golangci-lint + go test -race
 #   rules        promtool check/test on examples/rules.yaml (skips if absent)
 #   image        amd64+arm64 to ghcr.io/<repo>; pushes on main and vX.Y.Z tags
