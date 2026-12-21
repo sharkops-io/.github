@@ -13,3 +13,14 @@ permissions:
 jobs:
   secret-scan:
     uses: ./.github/workflows/secret-scan.yml
+
+  # Runs secret-scan.yml's commit-selection step against a throwaway repository
+  # with a stale ref, as a reused runner workspace holds one.
+  test-secret-scan-range:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: tests/secret-scan-range.sh
