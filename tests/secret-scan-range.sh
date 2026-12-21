@@ -2,9 +2,10 @@
 # Tests the "Choose the commits to scan" step of secret-scan.yml: the step's own
 # script is read out of the workflow and run against a throwaway repository.
 #
-# The fixture reproduces a reused runner workspace: besides the commits the
-# event brings, the checkout holds a ref an earlier job fetched (a force-pushed
-# branch, a deleted branch, an old pull/N/merge). gitleaks runs `git log -p -U0
+# Besides the commits the event brings, the fixture's checkout holds refs the
+# scan must not reach: another branch's head (fetch-depth 0 fetches every branch,
+# so another open PR's commits are there) and an old pull/N/merge, as a reused
+# runner workspace could hold. gitleaks runs `git log -p -U0
 # <log-opts>`, so the commits that `git log <log-opts>` lists are exactly the
 # commits it scans.
 #
@@ -41,7 +42,7 @@ pr1=$(commit pr-one)            # the pull request's own commits
 pr2=$(commit pr-two)
 
 git checkout -q --detach "$old"
-stale=$(commit stale)           # e.g. a pre-squash commit, force-pushed away
+stale=$(commit stale)           # e.g. another PR's not-yet-squashed commit
 git update-ref refs/remotes/origin/stale "$stale"
 git update-ref refs/remotes/pull/1/merge "$stale"
 git branch -q -D feature 2>/dev/null || true
