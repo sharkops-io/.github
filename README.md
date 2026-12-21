@@ -10,7 +10,6 @@ short caller; no build steps are copied into repos.
 | `image.yml` | Buildx build for amd64 and arm64; push to GHCR on main (`:main`, `:sha-*`) and tags (`:vX`, `:latest`) | `docker/build.yml` |
 | `chart.yml` | helm lint/template, examples, helm-unittest; on a `X.Y.Z` (or `vX.Y.Z`) tag pushes to `oci://ghcr.io/sharkops-io/charts`; `path` input for a chart outside the repo root | each chart's `.gitlab-ci.yml` |
 | `python.yml` | `python -m unittest discover` in the `tests` input directory, standard library only | (new) |
-| `import-from-gitlab.yml` | One-off crane copy of release tags from registry.gitlab.com, same digests | (migration only) |
 | `promtool.yml` | `promtool check/test` on `examples/rules.yaml` when present | `prometheus/rules.yml` |
 | `sign.yml` | cosign keyless signature of a pushed image by digest (Sigstore, logged in public Rekor), then a verify; a caller job after the build, given `image` and `digest` from `image.yml` or `exporter.yml` | (new) |
 | `exporter.yml` | The whole exporter pipeline: secret-scan, go, promtool, then image. Each exporter's `ci.yml` is one call to it | (new) |
