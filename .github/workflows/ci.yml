@@ -24,3 +24,14 @@ jobs:
         with:
           persist-credentials: false
       - run: tests/secret-scan-range.sh
+
+  # Runs chart.yml's push_chart (the helm push retry for ghcr's tag race)
+  # against a stubbed helm.
+  test-chart-push-retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: tests/chart-push-retry.sh
