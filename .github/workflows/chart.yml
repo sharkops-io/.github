@@ -140,7 +140,35 @@ jobs:
           if [ "$APP_VERSION_FROM_TAG" = "true" ]; then
             args+=(--app-version "$TAG")
           fi
+          # --- push_chart (tests/chart-push-retry.sh runs this function) ---
+          # helm push uploads the manifest by digest, then tags it in a second
+          # request. Since Dec 2026 ghcr.io sometimes answers that tag request
+          # with `failed to perform "Tag" on destination: sha256:...: not
+          # found` for the manifest it accepted a moment earlier, leaving the
+          # chart uploaded but untagged (sharkops-universal 0.33.1 hit it on
+          # three runs in a row, 2026-12-22; other projects report the same).
+          # Pushing the same .tgz again is safe: blobs and manifest are
+          # content-addressed and already there, so only the tag is written.
+          # Only that error is retried, 4 attempts, waiting 10, 20 and 40 s;
+          # anything else (auth, 5xx, a blob not found) fails at once.
+          push_chart() {
+            local attempt out max=4
+            for ((attempt = 1; attempt <= max; attempt++)); do
+              if out=$(helm push "$1" "$2" 2>&1); then
+                echo "$out"
+                return 0
+              fi
+              echo "$out" >&2
+              if ! grep -q 'failed to perform "Tag" on destination: .*: not found' <<<"$out" \
+                || ((attempt == max)); then
+                return 1
+              fi
+              echo "::warning::helm push $1: ghcr.io did not find the manifest it just accepted; retrying (attempt $((attempt + 1)) of ${max})" >&2
+              sleep $((10 * 2 ** (attempt - 1)))
+            done
+          }
+          # --- end push_chart ---
           echo "$GH_TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
           helm package . "${args[@]}"
           helm show chart ./*.tgz | grep -E '^(version|appVersion):'
-          helm push ./*.tgz "oci://ghcr.io/${OWNER}/charts"
+          push_chart ./*.tgz "oci://ghcr.io/${OWNER}/charts"
