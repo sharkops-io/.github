@@ -48,6 +48,25 @@ Images are signed keyless: verify with `cosign verify <image>@<digest>
 --certificate-identity https://github.com/sharkops-io/.github/.github/workflows/sign.yml@refs/heads/main
 --certificate-oidc-issuer https://token.actions.githubusercontent.com`.
 
+## Releasing
+
+Every repo here releases from a version tag on its default branch. The tags come
+from [`releases.yaml`](releases.yaml), one line per repo:
+
+1. Merge the change in its own repo and let its checks finish.
+2. Raise the repo's version in `releases.yaml` in a pull request here. The
+   `releases` check lists the commits that would go out, and fails when the
+   version is not newer, nothing changed, or a check failed on that commit.
+3. Merge it. `releases.yml` tags the newest commit of that repo's default
+   branch, and the tag starts the repo's release build. `shark-ng-table` gets a
+   GitHub release instead, which publishes to npm; its `package.json` must
+   already carry the version. A pre-release is still made by hand.
+
+The tags are made by the organization's private GitHub App "SharkOps Releases",
+which has `contents: write` and nothing else. No key is stored anywhere: the App
+trusts `releases.yml` of this repo, on `main`, on a push. A new repo needs only a
+line in `releases.yaml`.
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).

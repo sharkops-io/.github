@@ -1,0 +1,17 @@
+# The newest release of each repo. To release one, raise its version in a pull
+# request: the merge tags that repo's default branch, and the tag starts the
+# repo's own release build. Keep the form each repo uses (with or without "v").
+# How it works: README.md, "Releasing".
+adguard-exporter: v0.1.3
+alertmanager-github-issues: v0.2.2
+cloudflare-sync: v0.1.4
+docker-api-gateway: 1.1.1
+exporter-common: v0.3.0
+gameserver-exporter: v0.2.0
+k8s-cli-tools: 3.3.2
+netpol-coverage-exporter: v0.1.5
+oidc-proxy-ingress: 0.9.0
+shark-ng-table: 8.1.0
+sharkops-netpol: 0.13.0
+sharkops-universal: 0.33.2
+unas-protect-exporter: v0.3.4
