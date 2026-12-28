@@ -2,9 +2,8 @@
 # starts the repo's own release build. README.md, "Releasing".
 #
 # It acts as the organization's private GitHub App "SharkOps Releases" (contents:
-# write on the repos in releases.yaml, nothing on this one). There is no key: the
-# App trusts exactly this workflow file, on main, on a push (its workload
-# federation policy). So renaming this file, or adding a trigger, needs a change
+# write). There is no key: the App trusts exactly this workflow file, on main, on
+# a push (its workload federation policy). So renaming this file, or adding a trigger, needs a change
 # to that policy too. A tag made with GITHUB_TOKEN would start no build.
 name: releases
 

@@ -63,9 +63,9 @@ from [`releases.yaml`](releases.yaml), one line per repo:
    already carry the version. A pre-release is still made by hand.
 
 The tags are made by the organization's private GitHub App "SharkOps Releases",
-which has `contents: write` on those repos. No key is stored anywhere: the App
-trusts `releases.yml` of this repo, on `main`, on a push. A new repo needs a line
-in `releases.yaml` and the App installed on it.
+which has `contents: write` and nothing else. No key is stored anywhere: the App
+trusts `releases.yml` of this repo, on `main`, on a push. A new repo needs only a
+line in `releases.yaml`.
 
 ## License
 
