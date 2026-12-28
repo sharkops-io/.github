@@ -35,3 +35,20 @@ jobs:
         with:
           persist-credentials: false
       - run: tests/chart-push-retry.sh
+
+  python:
+    uses: ./.github/workflows/python.yml
+
+  # Says in the job summary what merging a changed releases.yaml would release,
+  # and fails when it could not. Reads only.
+  releases:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 -I scripts/releases.py --check
+        env:
+          READ_TOKEN: ${{ github.token }}
